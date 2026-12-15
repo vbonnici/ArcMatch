@@ -593,8 +593,10 @@ class Solver {
                                 } else {
                                     ci = -1;
                                 }
-                            } else {
+                            } else if (edgesCheck(si, ci, solution, matched)) {
                                 break;
+                            } else {
+                                ci = -1;
                             }
 
                         }
@@ -660,6 +662,9 @@ class Solver {
     void solve_leafs() {
 
         int nof_sn = mama.nof_sn;
+        // Leafs are counted as the product of their candidates, without checking target edges
+        // that are not in the pattern: if those matter, match leafs as ordinary states.
+        const int nof_leafs = independentLeafs() ? mama.nof_leafs : 0;
         int *map_node_to_state = mama.map_node_to_state; // indexed by node_id
         int *map_state_to_node = mama.map_state_to_node; // indexed by state_id
 
@@ -772,7 +777,7 @@ class Solver {
         int eid, pnode, maxp, maxe, maxpcount;
 
 #ifdef SOLVER_H_MDEBUG
-        std::cout << "nof sn " << nof_sn << "; nof leafs " << mama.nof_leafs << "; si " << si << "; to combinatorial escape " << (nof_sn - mama.nof_leafs) << " \n";
+        std::cout << "nof sn " << nof_sn << "; nof leafs " << nof_leafs << "; si " << si << "; to combinatorial escape " << (nof_sn - nof_leafs) << " \n";
 #endif
         while (si != -1) {
 
@@ -781,14 +786,14 @@ class Solver {
             std::cout << "SI " << si << " - PATTERN " << map_state_to_node[si] << "\n";
 #endif
 
-            if (si == nof_sn - mama.nof_leafs) {
+            if (si == nof_sn - nof_leafs) {
                 // we have leafs
 
-                std::set<int> *leaf_domains = new std::set<int>[mama.nof_leafs];
+                std::set<int> *leaf_domains = new std::set<int>[nof_leafs];
 
                 long nof_leaf_solutions = 1;
 
-                for (int l = 0; l < mama.nof_leafs; l++) {
+                for (int l = 0; l < nof_leafs; l++) {
                     int pstate;
                     eid = mama.edges[si + l][0].id;
 
@@ -810,7 +815,18 @@ class Solver {
                         if (ordered_edge_domains[candidateITeid[si + l]][candidateIT[si + l]] == candidateITpnode[si + l]) {
                             if (!matched[ordered_edge_domains[candidateITeid[si + l]][candidateIT[si + l] + candidateITsize[si + l]]]) {
                                 ci = ordered_edge_domains[candidateITeid[si + l]][candidateIT[si + l] + candidateITsize[si + l]];
-                                leaf_domains[l].insert(ci);
+                                // a leaf can have more than one edge with its parent (reciprocal edges)
+                                solution[si + l] = ci;
+                                bool checked = true;
+                                for (int me = 1; me < mama.edges_sizes[si + l]; me++) {
+                                    MaMaEdge &e = mama.edges[si + l][me];
+                                    if (edomains.domains[e.id].count(std::pair<int, int>(solution[e.source], solution[e.target])) == 0) {
+                                        checked = false;
+                                        break;
+                                    }
+                                }
+                                if (checked)
+                                    leaf_domains[l].insert(ci);
                             }
                         } else {
                             break;
@@ -953,8 +969,10 @@ class Solver {
                                     } else {
                                         ci = -1;
                                     }
-                                } else {
+                                } else if (edgesCheck(si, ci, solution, matched)) {
                                     break;
+                                } else {
+                                    ci = -1;
                                 }
 
                             }
@@ -1020,6 +1038,9 @@ class Solver {
     };
 
     virtual bool edgesCheck(int si, int ci, int *solution, bool *matched) = 0;
+
+    // true if the candidates of pattern leafs can be combined without further edge checks
+    virtual bool independentLeafs() { return true; }
 };
 
 } // namespace rilib
