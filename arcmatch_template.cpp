@@ -363,7 +363,7 @@ int match(
 						t_tmp = end_time(s_tmp);
 						std::cout<<":time: reduce edomains "<<t_tmp<<"\n";
 
-						match_t+=end_time(match_s);
+						//match_s keeps running: match_t is updated once, after solving
 
 #ifdef MDEBUG
 						print_domains(*query, *rrg, domains,edomains);
@@ -455,8 +455,6 @@ int match(
 #ifdef MDEBUG
 	mama->print();
 #endif
-
-						///match_s=start_time();
 
 #ifdef MDEBUG
 	std::cout<<"solving...\n";

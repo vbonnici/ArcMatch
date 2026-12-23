@@ -61,6 +61,9 @@ class InducedSubGISolver : public Solver {
 
         return true;
     }
+
+    // extra target edges towards a leaf, or between leafs, break an induced match
+    virtual bool independentLeafs() { return false; }
 };
 
 } // namespace rilib
